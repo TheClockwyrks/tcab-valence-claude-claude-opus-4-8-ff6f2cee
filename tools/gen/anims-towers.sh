@@ -105,8 +105,11 @@ chamber() { # cx r tint f  + arrays CHG_RING/CHG_CORE_R/CHG_CORE_C
 emitter_fire() { # f
   local f=$1 T=$T_EMITTER b
   local BOFF=(0 0 -2 -1)                       # barrel recoil along x
-  local HR=(2 4 6 3)   HA=(18 2c 52 22)        # muzzle halo
-  local IR=(0 2 4 2)   IA=(00 55 99 44)        # inner bloom
+  # Bloom budget: a disc at the muzzle necessarily runs off the east edge, so the
+  # outer halo stays at t3a-grade alpha (<=0x20) where the clip is invisible, and the
+  # bright core stays at cx<=32,r<=3 so it never touches x=35 and never reads as a block.
+  local HR=(2 4 6 3)   HA=(10 18 20 14)        # muzzle halo — faint, may clip
+  local IR=(0 2 3 2)   IA=(00 44 88 33)        # inner bloom — bright, never clips
   local BEAD=(0 26 0 0)                        # charge bead running up the bore
   local MUZ=("$T" "${T}cc" "$WHITE" "${T}cc")  # muzzle block
   local TIPA=(33 66 ff 55)                     # tip flare alpha
@@ -117,7 +120,7 @@ emitter_fire() { # f
 
   # soft blooms FIRST — ops replace, they do not blend
   CM 32 "${HR[$f]}" "${T}${HA[$f]}"
-  [ "${IR[$f]}" -gt 0 ] && CM 33 "${IR[$f]}" "${T}${IA[$f]}"
+  [ "${IR[$f]}" -gt 0 ] && CM 32 "${IR[$f]}" "${T}${IA[$f]}"
 
   chamber 13 9 "$T" "$f"
 
@@ -137,7 +140,7 @@ emitter_fire() { # f
 # and throws a bolt down +x (f2), then gutters out (f3).
 ionizer_fire() { # f
   local f=$1 T=$T_IONIZER
-  local HR=(2 4 6 3) HA=(14 2a 4e 1e)
+  local HR=(2 4 6 3) HA=(10 18 20 14)
   local GAP=("${T}44" "${T}99" "$WHITE" "${T}66")   # the arc column between the prongs
   local PT=("$WHITE" "$WHITE" "$WHITE" "${T}cc")    # prong tips
   CHG_RING=("$VOID" "${T}66" "$WHITE" "${T}33")
@@ -145,7 +148,7 @@ ionizer_fire() { # f
   CHG_CORE_C=("$WHITE" "$WHITE" "${T}88" "${T}cc")
 
   CM 31 "${HR[$f]}" "${T}${HA[$f]}"
-  [ "$f" = 2 ] && CM 33 3 "${T}99"
+  [ "$f" = 2 ] && CM 32 3 "${T}88"
 
   chamber 13 9 "$T" "$f"
 
@@ -182,10 +185,12 @@ cleaver_blade() { # x0
 cleaver_fire() { # f
   local f=$1 T=$T_CLEAVER i
   local X0=(23 21 26 24)
-  local HX=(26 24 30 27) HR=(11 9 12 11) HA=(12 12 26 1a)
+  # head_t1's own halo is CM 26 11 at alpha 0x12 and already clips east; these track it
+  # rather than exceeding it, so the swing never turns the clip into a visible block.
+  local HX=(26 24 28 27) HR=(11 9 12 11) HA=(12 10 1c 14)
 
   CM "${HX[$f]}" "${HR[$f]}" "${T}${HA[$f]}"
-  [ "$f" = 2 ] && CM 33 4 "${T}55"
+  [ "$f" = 2 ] && CM 32 3 "${T}66"
 
   receiver 11 8 "$T"
   SCM 11 4 "${CHG_RING2[$f]}"
@@ -228,10 +233,10 @@ reactor_fire() { # f
   local CORE=(1 2 3 2)
   local MW=("${T}66" "${T}cc" "$WHITE" "${T}99")  # mouth throat
   local MR=("$STEEL" "$CHROME" "$WHITE" "$CHROME")
-  local HR=(3 5 8 4) HA=(14 2a 55 20)
+  local HR=(3 5 8 4) HA=(12 18 22 16)
 
   CM 32 "${HR[$f]}" "${T}${HA[$f]}"
-  [ "$f" = 2 ] && CM 33 4 "${T}aa"
+  [ "$f" = 2 ] && CM 32 3 "${T}88"
 
   receiver 13 9 "$T"
   CM 13 "${CORE[$f]}" "$WHITE"
@@ -262,13 +267,13 @@ beam_fire() { # f
   local L1=("${T}99" "$WHITE" "$WHITE" "${T}cc")
   local L2=("${T}66" "${T}99" "$WHITE" "${T}88")
   local APR=("$T" "${T}cc" "$WHITE" "${T}cc")
-  local HR=(2 4 7 3) HA=(16 2c 4e 22)
+  local HR=(2 4 7 3) HA=(10 18 20 14)
   CHG_RING=("$VOID" "${T}66" "$WHITE" "${T}33")
   CHG_CORE_R=(1 2 3 1)
   CHG_CORE_C=("$WHITE" "$WHITE" "$WHITE" "${T}cc")
 
   CM 32 "${HR[$f]}" "${T}${HA[$f]}"
-  [ "$f" = 2 ] && CM 34 3 "${T}aa"
+  [ "$f" = 2 ] && CM 32 3 "${T}99"
 
   chamber 13 9 "$T" "$f"
 
@@ -343,7 +348,7 @@ moderator_shimmer() { # f
   for y in 12 16 20 24; do
     k=$(((i + f) % 4))
     R 13 "$y" 5 2 "${COIL[$k]}"
-    if [ "$k" = 3 ]; then R 13 "$y" 5 1 "$WHITE"; P 13 $((y + 1)) "$WHITE"; fi
+    if [ "$k" = 3 ]; then R 14 "$y" 4 1 "$WHITE"; fi   # crest core, inset so the band still rims
     i=$((i + 1))
   done
   R 13 5 5 4 "$VOID"; R 14 6 4 2 "$CUE"
