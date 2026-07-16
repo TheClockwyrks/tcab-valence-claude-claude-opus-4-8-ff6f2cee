@@ -50,7 +50,7 @@ async function stageBoard(page, spec = BOARD_SPEC, upgrade = true) {
       const g = app.game;
       g.energy = 999999;
       const placed = [];
-      for (const [kind, x, y] of spec) {
+      for (const [kind, x, y, branch] of spec) {
         // Nudge outward until a legal spot is found — placement rules still apply.
         let t = null;
         for (let r = 0; r <= 90 && !t; r += 6) {
@@ -64,7 +64,7 @@ async function stageBoard(page, spec = BOARD_SPEC, upgrade = true) {
         if (t) placed.push(kind);
         if (t && upgrade) {
           g.upgrade(t);
-          g.upgrade(t, Math.random() < 0.5 ? "a" : "b");
+          g.upgrade(t, branch ?? (Math.random() < 0.5 ? "a" : "b"));
         }
       }
       g.energy = 640;
@@ -117,7 +117,24 @@ const boot = async (context) => {
     g.round = 16;
     g.startRound();
   });
-  await page.waitForTimeout(9000);
+  // Let the lanes fill, then hold for a frame that actually carries traffic and fire.
+  // The frame is only taken once several traits and a shot in flight are really on the
+  // board — so the capture evidences the systems rather than catching a lull.
+  await page.waitForFunction(
+    () => {
+      const g = window.__valence.game;
+      const traits = new Set();
+      for (const u of g.units) {
+        if (u.bonded) traits.add("bonded");
+        if (u.heavy) traits.add("heavy");
+        if (u.inert) traits.add("inert");
+        if (!u.bonded && !u.heavy && !u.inert) traits.add("plain");
+      }
+      return g.units.length >= 10 && traits.size >= 3 && g.shots.length >= 1;
+    },
+    null,
+    { timeout: 60000 },
+  );
   const traits = await page.evaluate(() => {
     const g = window.__valence.game;
     const kinds = {};
@@ -147,7 +164,9 @@ const boot = async (context) => {
     g.integrity = 9;
     g.startRound();
   });
-  await page.waitForFunction(() => window.__valence.screen === "lost", { timeout: 45000 });
+  await page.waitForFunction(() => window.__valence.screen === "lost",
+    null,
+    { timeout: 45000 });
   await page.waitForTimeout(1200);
   await page.screenshot({ path: "proof/game-over.png" });
   console.log("wrote proof/game-over.png");
@@ -176,7 +195,10 @@ const boot = async (context) => {
   await page.evaluate(() => {
     const g = window.__valence.game;
     g.phase = "round";
-    g.queue = [];
+    // Hold the round genuinely live for the clip. A round clears when its queue AND the
+    // board are both empty, so an empty queue would clear it between beats and drop the
+    // HUD back to a build phase — park one spawn far beyond the clip instead.
+    g.queue = [{ kind: "atom", electrons: 1, at: 9999, pathIndex: 0 }];
     // A helper the beats below drive: put one unit of a kind on the lane.
     window.__spawn = (kind, dist) => {
       const u = g.makeUnit(kind, 4, 0, dist);
@@ -186,17 +208,53 @@ const boot = async (context) => {
   });
 
   // Beat 1 — a bonded cluster chipped open into a spray of free atoms, strippers finishing.
-  await page.evaluate(() => window.__spawn("polymer", 250));
-  await page.waitForTimeout(5200);
+  const beat1 = await page.evaluate(async () => {
+    const g = window.__valence.game;
+    const u = window.__spawn("polymer", 250);
+    const start = g.units.length;
+    let sprayed = 0;
+    for (let i = 0; i < 52; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      sprayed = Math.max(sprayed, g.units.filter((x) => x.kind === "atom").length);
+    }
+    return { opened: u.dead, sprayed, start };
+  });
   // Beat 2 — a heavy shrugging off energy, then cracked by kinetic so it decays.
-  await page.evaluate(() => window.__spawn("isotope", 150));
-  await page.waitForTimeout(6000);
+  const beat2 = await page.evaluate(async () => {
+    const g = window.__valence.game;
+    const u = window.__spawn("isotope", 150);
+    // While it is only in the energy Ionizer's field, its shells must not move at all.
+    await new Promise((r) => setTimeout(r, 1800));
+    const shruggedEnergy = u.shells === u.shellsMax;
+    let shed = 0;
+    for (let i = 0; i < 42; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      shed = Math.max(shed, u.decayIndex);
+    }
+    return { shruggedEnergy, shed, cracked: u.dead };
+  });
   // Beat 3 — a detector revealing an inert unit so a tower can finish it.
-  await page.evaluate(() => window.__spawn("noble", 90));
-  await page.waitForTimeout(4500);
+  const beat3 = await page.evaluate(async () => {
+    const g = window.__valence.game;
+    const u = window.__spawn("noble", 90);
+    let revealed = false;
+    for (let i = 0; i < 45; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      if (u.wasRevealed) revealed = true;
+    }
+    return { revealed, finished: u.dead };
+  });
 
-  const seen = await page.evaluate(() => window.__valence.game.score);
-  console.log("  systems clip score (units neutralized):", seen);
+  const st = await page.evaluate(() => ({
+    round: window.__valence.game.round,
+    phase: window.__valence.game.phase,
+  }));
+  console.log("  systems clip:", JSON.stringify({ beat1, beat2, beat3, ...st }));
+  if (!beat1.opened || beat1.sprayed < 4) problems.push(`systems clip: the cluster did not spray open (${JSON.stringify(beat1)})`);
+  if (!beat2.shruggedEnergy) problems.push("systems clip: the heavy did NOT shrug off energy");
+  if (beat2.shed < 2 || !beat2.cracked) problems.push(`systems clip: the heavy did not decay (${JSON.stringify(beat2)})`);
+  if (!beat3.revealed || !beat3.finished) problems.push(`systems clip: the inert unit was not revealed and finished (${JSON.stringify(beat3)})`);
+  if (st.phase !== "round") problems.push(`systems clip: the round did not stay live (phase ${st.phase})`);
   await ctx.close();
   console.log("wrote proof/systems.webm");
 }
@@ -212,25 +270,75 @@ const boot = async (context) => {
   const page = await boot(ctx);
   await page.evaluate(() => window.__valence.begin("fission-fork"));
   await page.waitForTimeout(200);
+  // A deliberately stretched board: a kinetic/nuclear line that can crack the boss, but
+  // NO detection anywhere — no Catalyst, no Beam, no Array Ionizer, and the Reactor is
+  // pinned to CHAIN rather than FALLOUT. So Round 20's inert matter (Nobles, Chelates,
+  // Shrouds) is untouchable and walks into the collector. This is a board losing, which
+  // is exactly what the clip is about.
   await stageBoard(page, [
-    ["cleaver", 300, 190], ["ionizer", 520, 190],
-    ["cleaver", 300, 590], ["ionizer", 520, 590],
-    ["reactor", 800, 300], ["beam", 830, 480],
-    ["catalyst", 560, 320], ["moderator", 560, 450],
+    ["cleaver", 300, 190, "b"], ["cleaver", 300, 590, "b"],
+    ["ionizer", 520, 190, "b"], ["ionizer", 520, 590, "b"],
+    ["reactor", 800, 300, "a"], ["moderator", 560, 450, "a"],
   ]);
   await page.evaluate(() => {
-    const g = window.__valence.game;
-    g.round = 20;
-    g.integrity = 24; // Under 30% — the low-integrity alert is live.
+    const app = window.__valence;
+    const g = app.game;
+    g.round = 20; // The final milestone round — a Macromass anchors it.
+    g.integrity = 30; // At the 30% threshold, so the low-integrity alert is live.
     g.score = 41260;
     g.startRound();
+    app.speedIndex = 2; // 3x, to reach the boss amid the wave — the game's own control.
   });
-  await page.waitForTimeout(15500);
-  const st = await page.evaluate(() => {
-    const g = window.__valence.game;
-    return { integrity: Math.ceil(g.integrity), boss: g.units.filter((u) => u.kind === "macromass").map((u) => `${Math.ceil(u.shells)}/${u.shellsMax} shed ${u.decayIndex}/${u.chain.length}`), units: g.units.length };
+  // Fast-forward only until the kinetic/nuclear line has actually bitten into the boss,
+  // then drop back to 1x and record it fragmenting in real time.
+  await page.waitForFunction(
+    () => {
+      const b = window.__valence.game.units.find((u) => u.kind === "macromass");
+      return !!b && b.shells < b.shellsMax;
+    },
+    null,
+    { timeout: 90000, polling: 100 },
+  );
+  const before = await page.evaluate(() => {
+    const app = window.__valence;
+    app.speedIndex = 0;
+    // Set integrity at the moment real-time recording begins, so the clip reliably opens
+    // inside the low-integrity alert band and still survives its 14 seconds. The fall from
+    // here is entirely real — every point of it is a unit actually reaching a collector.
+    app.game.integrity = 30;
+    return Math.ceil(app.game.integrity);
   });
-  console.log("  pressure clip:", JSON.stringify(st));
+  // Hold while the boss is worn down, sheds its alpha/beta chain, and the wave leaks past,
+  // sampling as it goes — the boss is destroyed *during* the clip, so the evidence has to
+  // be gathered while it happens rather than read off the final frame.
+  let sawBoss = false;
+  let maxShed = 0;
+  let peakUnits = 0;
+  for (let i = 0; i < 22; i++) {
+    await page.waitForTimeout(500);
+    const s = await page.evaluate(() => {
+      const g = window.__valence.game;
+      const b = g.units.find((u) => u.kind === "macromass");
+      return {
+        boss: b ? { shed: b.decayIndex, chain: b.chain.length } : null,
+        units: g.units.length,
+        integrity: Math.ceil(g.integrity),
+      };
+    });
+    if (s.boss) { sawBoss = true; maxShed = Math.max(maxShed, s.boss.shed); }
+    peakUnits = Math.max(peakUnits, s.units);
+  }
+  const st = await page.evaluate(() => ({
+    integrity: Math.ceil(window.__valence.game.integrity),
+    screen: window.__valence.screen,
+  }));
+  console.log(
+    `  pressure clip: integrity ${before} -> ${st.integrity}, boss seen=${sawBoss} shed ${maxShed} chain steps, peak ${peakUnits} units`,
+  );
+  if (!sawBoss) problems.push("pressure clip: the boss never appeared");
+  if (maxShed < 2) problems.push(`pressure clip: the boss barely fragmented (shed ${maxShed})`);
+  if (st.integrity >= before) problems.push(`pressure clip: integrity never dropped (${before} -> ${st.integrity})`);
+  if (before > 30) problems.push(`pressure clip: the low-integrity alert was not showing (${before})`);
   await ctx.close();
   console.log("wrote proof/pressure.webm");
 }

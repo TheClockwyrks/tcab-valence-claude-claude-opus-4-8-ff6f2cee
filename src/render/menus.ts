@@ -342,7 +342,7 @@ export function drawEnd(
   ctx.shadowColor = alpha(accent, 0.6);
   ctx.shadowBlur = 24;
   ctx.fillStyle = accent;
-  ctx.fillText(won ? "CONTAINED" : "CONTAINMENT FAILED", cx, 226);
+  ctx.fillText(won ? "CONTAINED" : "CONTAINMENT FAILED", cx, 220);
   ctx.restore();
 
   text(
@@ -350,7 +350,7 @@ export function drawEnd(
     won
       ? "Every round held. The reactor is stable."
       : "Integrity reached zero. The matter got out.",
-    cx, 258, C.text2, 13, "", "center",
+    cx, 256, C.text2, 13, "", "center",
   );
 
   const rows: [string, string][] = won

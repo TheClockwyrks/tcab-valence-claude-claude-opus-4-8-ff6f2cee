@@ -47,18 +47,25 @@ export function drawTower(
     ctx.fill();
     ctx.restore();
 
-    const shimmer = frames(`towers/${t.kind}/shimmer`, 4);
-    const body = shimmer.length
-      ? shimmer[Math.floor(time * 8 + t.id) % shimmer.length]
-      : img(`towers/${t.kind}/${TIER_SPRITE(t.tier, t.branch)}.png`);
+    // The tier sprite is the identity — it carries the tier and branch mark — and the
+    // produced shimmer cycle rides over it additively, so the aura visibly breathes at
+    // every tier without losing what tier it is.
     const sprite = img(`towers/${t.kind}/${TIER_SPRITE(t.tier, t.branch)}.png`);
     if (sprite) ctx.drawImage(sprite, t.x - S / 2, t.y - S / 2, S, S);
-    else if (body) ctx.drawImage(body, t.x - S / 2, t.y - S / 2, S, S);
     else {
       ctx.fillStyle = def.colour;
       ctx.beginPath();
       ctx.arc(t.x, t.y, 12, 0, Math.PI * 2);
       ctx.fill();
+    }
+    const shimmer = frames(`towers/${t.kind}/shimmer`, 4);
+    if (shimmer.length) {
+      const f = shimmer[Math.floor(time * 7 + t.id) % shimmer.length];
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.42;
+      ctx.drawImage(f, t.x - S / 2, t.y - S / 2, S, S);
+      ctx.restore();
     }
     return;
   }

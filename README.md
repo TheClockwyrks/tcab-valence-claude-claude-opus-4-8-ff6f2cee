@@ -119,9 +119,12 @@ drawn in code — there is no UI tool in the image — in the palette from
 ## Verifying
 
 ```sh
-node tools/sim-test.mjs   # 69 headless checks of the damage-type / trait model
-node tools/verify.mjs     # build the site, serve it from a sub-path, load it in Chromium
-node tools/proof.mjs      # regenerate the proof/ screenshots and clips
+npm run typecheck      # tsc, strict
+npm run test:sim       # 69 headless checks of the damage-type / trait model
+npm run test:assets    # every produced asset is loaded; every loaded path exists
+npm run test:e2e       # 35 checks driving the real build in Chromium
+npm run verify         # serve the build from a sub-path and load it, failing on any error
+npm run proof          # regenerate the proof/ screenshots and clips
 ```
 
 `tools/sim-test.mjs` drives the real simulation and asserts the specified behaviour:
@@ -129,6 +132,18 @@ energy does nothing to a heavy, kinetic chips bonds twice as hard, a Polymer spr
 four free atoms, an isotope decays into an alpha and a beta, a Shroud's particles stay
 inert, the boss is immune to slowing and fountains its whole chain, both branches of all
 seven towers differ, and every map's every path carries traffic.
+
+`tools/e2e.mjs` drives the production build in a real browser through every menu, free
+placement, the tier-III branch choice, both kinds of pause, and **both endings** —
+including playing out round 20 to a genuine victory.
+
+`tools/verify.mjs` serves `dist/` from a non-root sub-path (`/runs/<id>/build/`), the way
+the build is actually played back, and fails on any console error, uncaught exception, or
+failed request — so a root-absolute asset URL could not slip through.
+
+The build exposes `window.__valence` as a verification handle. It reads and drives the same
+simulation the player does, which is what lets the scripts above stage a late round or a
+boss instead of grinding 20 rounds to reach one. It adds no mechanic and changes no rule.
 
 ## Layout
 

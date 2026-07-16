@@ -100,10 +100,12 @@ function drawCluster(
 ) {
   const left = Math.max(1, u.atomCount - u.shed);
   const ang = Math.atan2(tangent.y, tangent.x);
-  const spacing = 13;
+  // Space the atoms wider than they are drawn, so the bond sticks between them stay
+  // visible — a cluster has to read as ball-and-stick, not as a row of touching orbs.
+  const spacing = 17;
   const orb = img(u.element === 0 ? "matter/nucleus_i.png" : "matter/nucleus_ii.png");
   const stick = img("matter/bond.png");
-  const d = 15;
+  const d = 13;
 
   ctx.save();
   ctx.translate(x, y);
@@ -199,9 +201,13 @@ export function drawUnit(
   const cloaked = u.inert && time >= u.revealedUntil;
   const tangent = game.map.paths[u.pathIndex].tangentAt(u.dist);
 
+  // A Noble is genuinely a sealed atom, so its casing hides it. But because traits stack,
+  // a cloaked *cluster* or a shrouded *heavy* must still read as a cluster or a heavy —
+  // so those keep their body and take only a shroud veil over it.
+  const sealed = cloaked && u.kind === "noble";
+
   ctx.save();
-  // A cloaked unit's body reads faintly through its shroud; a revealed one is bare.
-  if (cloaked) ctx.globalAlpha = 0.42;
+  if (cloaked) ctx.globalAlpha = sealed ? 0.35 : 0.62;
 
   if (u.kind === "macromass") drawBoss(ctx, u, x, y, R, time);
   else if (u.bonded) drawCluster(ctx, u, x, y, R, time, tangent);
@@ -211,11 +217,12 @@ export function drawUnit(
 
   if (u.inert) {
     if (cloaked) {
-      // The sealed, shrouded casing — the produced inert sprite over whatever it hides.
+      // The produced sealed casing: opaque over a Noble (which *is* a sealed atom), and a
+      // translucent veil over a stacked-trait unit so its cluster / heavy body still reads.
       const seal = img("matter/inert.png");
-      const d = R * 2.3;
+      const d = sealed ? R * 2.3 : R * 1.5;
       ctx.save();
-      ctx.globalAlpha = 0.9;
+      ctx.globalAlpha = sealed ? 0.92 : 0.38;
       if (seal) ctx.drawImage(seal, x - d / 2, y - d / 2, d, d);
       ctx.restore();
       // A dashed cloak ring: readable as "inert" by shape, not colour.
