@@ -1,0 +1,238 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 160,
+    "height": 90
+  },
+  "durationMs": 1000,
+  "fps": 30,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "core",
+      "shape": "point",
+      "position": [
+        80.0,
+        45.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 20,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 320.0,
+      "lifetimeSpread": 60.0,
+      "speed": 150.0,
+      "speedSpread": 45.0,
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 3301,
+      "forces": {
+        "drag": 7.0,
+        "radial": 120.0,
+        "turbulence": {
+          "amplitude": 8.0,
+          "scale": 0.4
+        }
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 2.2,
+          "to": 0.2
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffffff",
+            "at": 0.0
+          },
+          {
+            "color": "#f4ffd0",
+            "at": 0.18
+          },
+          {
+            "color": "#c7e14a",
+            "at": 0.62
+          },
+          {
+            "color": "#4f6b10",
+            "at": 1.0
+          }
+        ],
+        "rotation": 40.0,
+        "stretch": 2.5
+      }
+    },
+    {
+      "name": "halo",
+      "shape": "disc",
+      "position": [
+        80.0,
+        45.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 3.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 12,
+        "atMs": 40.0
+      },
+      "lifetimeMs": 750.0,
+      "lifetimeSpread": 120.0,
+      "speed": 18.0,
+      "speedSpread": 6.0,
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 3302,
+      "forces": {
+        "drag": 3.0,
+        "radial": 90.0,
+        "turbulence": {
+          "amplitude": 3.0,
+          "scale": 0.25
+        }
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-in-out",
+          "from": 0.8,
+          "to": 3.0
+        },
+        "opacityCurve": {
+          "interp": "ease-in",
+          "from": 0.85,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#e8ffa8",
+            "at": 0.0
+          },
+          {
+            "color": "#c7e14a",
+            "at": 0.45
+          },
+          {
+            "color": "#7c9a24",
+            "at": 0.8
+          },
+          {
+            "color": "#22300a",
+            "at": 1.0
+          }
+        ],
+        "stretch": 0.6
+      }
+    },
+    {
+      "name": "embers",
+      "shape": "point",
+      "position": [
+        80.0,
+        45.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 1,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 400.0,
+      "lifetimeSpread": 110.0,
+      "speed": 45.0,
+      "speedSpread": 22.0,
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 3303,
+      "forces": {
+        "gravity": 40.0,
+        "drag": 4.0,
+        "turbulence": {
+          "amplitude": 5.0,
+          "scale": 0.5
+        }
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 0.7,
+          "to": 0.05
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.95,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffffff",
+            "at": 0.0
+          },
+          {
+            "color": "#c7e14a",
+            "at": 0.4
+          },
+          {
+            "color": "#ff5470",
+            "at": 0.85
+          },
+          {
+            "color": "#3a0a12",
+            "at": 1.0
+          }
+        ],
+        "rotation": 180.0,
+        "stretch": 1.6
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": [
+    {
+      "parent": "core",
+      "on": "death",
+      "emitter": "embers"
+    }
+  ]
+}

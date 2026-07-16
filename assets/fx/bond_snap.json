@@ -1,0 +1,153 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 160,
+    "height": 90
+  },
+  "durationMs": 900,
+  "fps": 30,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "shards",
+      "shape": "point",
+      "position": [
+        80.0,
+        45.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 16,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 600.0,
+      "lifetimeSpread": 120.0,
+      "speed": 54.0,
+      "speedSpread": 20.0,
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 2207,
+      "forces": {
+        "gravity": 90.0,
+        "drag": 2.8,
+        "radial": 25.0,
+        "turbulence": {
+          "amplitude": 4.0,
+          "scale": 0.3
+        }
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "bezier",
+          "from": 1.25,
+          "to": 0.3
+        },
+        "opacityCurve": {
+          "interp": "ease-in",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#d6e2ee",
+            "at": 0.0
+          },
+          {
+            "color": "#93a6ba",
+            "at": 0.4
+          },
+          {
+            "color": "#5d6b7a",
+            "at": 0.75
+          },
+          {
+            "color": "#22303e",
+            "at": 1.0
+          }
+        ],
+        "rotation": 240.0,
+        "stretch": 3.2
+      }
+    },
+    {
+      "name": "dust",
+      "shape": "point",
+      "position": [
+        80.0,
+        45.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 1,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 260.0,
+      "lifetimeSpread": 60.0,
+      "speed": 10.0,
+      "speedSpread": 6.0,
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 2208,
+      "forces": {
+        "gravity": 45.0,
+        "drag": 3.0
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 0.55,
+          "to": 0.05
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.6,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#93a6ba",
+            "at": 0.0
+          },
+          {
+            "color": "#3d4b58",
+            "at": 1.0
+          }
+        ]
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": [
+    {
+      "parent": "shards",
+      "on": "death",
+      "emitter": "dust"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 160,
+    "height": 90
+  },
+  "durationMs": 250,
+  "fps": 30,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "flash",
+      "shape": "cone",
+      "position": [
+        80.0,
+        45.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 8,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 150.0,
+      "lifetimeSpread": 40.0,
+      "speed": 70.0,
+      "speedSpread": 25.0,
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "coneAngle": 34.0,
+      "seed": 6601,
+      "forces": {
+        "drag": 12.0
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 1.3,
+          "to": 0.1
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffffff",
+            "at": 0.0
+          },
+          {
+            "color": "#8fb9ff",
+            "at": 0.5
+          },
+          {
+            "color": "#4aa6ff",
+            "at": 1.0
+          }
+        ],
+        "stretch": 2.8
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}
